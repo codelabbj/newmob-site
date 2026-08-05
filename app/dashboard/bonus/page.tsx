@@ -1,12 +1,8 @@
 "use client"
-
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/lib/auth-context"
-import {
-  Loader2, Gift, ChevronLeft, Sparkles, CheckCircle2,
-  ChevronDown, Wallet, ArrowRight, X,
-} from "lucide-react"
+import { Loader2, Gift, Sparkles, CheckCircle2, ChevronDown, ArrowRight, X, ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
 import { bonusApi, settingsApi, platformApi, userAppIdApi, authApi, bonusTransactionApi } from "@/lib/api-client"
@@ -15,38 +11,32 @@ import { toast } from "react-hot-toast"
 import { format } from "date-fns"
 import { fr } from "date-fns/locale"
 
-const inputCls = "w-full h-11 px-3.5 rounded-xl border border-border bg-muted/40 text-foreground placeholder:text-muted-foreground focus:border-primary/60 focus:ring-2 focus:ring-primary/10 focus:bg-card outline-none text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+const CARD = { background:"var(--card)", border:"1px solid var(--border)", borderRadius:"14px", overflow:"hidden" } as const
+const BACK = { height:"38px", width:"38px", borderRadius:"10px", border:"1px solid var(--border)", background:"var(--card)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", flexShrink:0 } as const
+const INPUT_S = { width:"100%", height:"44px", paddingLeft:"14px", paddingRight:"14px", borderRadius:"9px", border:"1.5px solid var(--border)", background:"var(--input)", color:"var(--foreground)", fontSize:"0.875rem", fontWeight:500, outline:"none", transition:"all 0.15s" } as const
+const BTN_GOLD = { width:"100%", height:"44px", borderRadius:"9px", display:"flex", alignItems:"center", justifyContent:"center", gap:"8px", fontSize:"0.875rem", fontWeight:700, cursor:"pointer", border:"none", background:"linear-gradient(135deg,#c9a84c,#f0d080)", color:"#0d0d0d" } as const
 
 export default function BonusPage() {
-  const router = useRouter()
-  const { user } = useAuth()
-
+  const router = useRouter(); const { user } = useAuth()
   const [referralBonusEnabled, setReferralBonusEnabled] = useState(false)
   const [isLoadingSettings, setIsLoadingSettings] = useState(true)
-  const [userProfile, setUserProfile] = useState<User | null>(null)
-  const [isLoadingProfile, setIsLoadingProfile] = useState(true)
-  const [bonuses, setBonuses] = useState<Bonus[]>([])
-  const [isLoadingBonuses, setIsLoadingBonuses] = useState(true)
+  const [profile, setProfile] = useState<User|null>(null); const [loadP, setLoadP] = useState(true)
+  const [bonuses, setBonuses] = useState<Bonus[]>([]); const [loadB, setLoadB] = useState(true)
   const [platforms, setPlatforms] = useState<Platform[]>([])
   const [betIds, setBetIds] = useState<UserAppId[]>([])
-  const [isLoadingPlatforms, setIsLoadingPlatforms] = useState(false)
-  const [isLoadingBetIds, setIsLoadingBetIds] = useState(false)
-  const [selectedPlatform, setSelectedPlatform] = useState<Platform | null>(null)
-  const [selectedBetId, setSelectedBetId] = useState<UserAppId | null>(null)
+  const [loadPl, setLoadPl] = useState(false); const [loadBI, setLoadBI] = useState(false)
+  const [selPl, setSelPl] = useState<Platform|null>(null)
+  const [selBI, setSelBI] = useState<UserAppId|null>(null)
   const [amount, setAmount] = useState("")
-  const [isPlatformOpen, setIsPlatformOpen] = useState(false)
-  const [isBetIdOpen, setIsBetIdOpen] = useState(false)
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const bonusAvailable = userProfile?.bonus_available ?? 0
+  const [plOpen, setPlOpen] = useState(false); const [biOpen, setBiOpen] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false); const [submitting, setSubmitting] = useState(false)
+  const bonusAvail = profile?.bonus_available ?? 0
 
   useEffect(() => {
     if (!user) return
     const init = async () => {
       try {
-        const settings = await settingsApi.get()
-        const enabled = settings?.referral_bonus === true
+        const s = await settingsApi.get(); const enabled = s?.referral_bonus === true
         setReferralBonusEnabled(enabled)
         if (!enabled) { router.push("/dashboard"); return }
         await Promise.all([fetchProfile(), fetchBonuses(), fetchPlatforms()])
@@ -56,309 +46,176 @@ export default function BonusPage() {
     init()
   }, [user, router])
 
-  useEffect(() => {
-    if (!referralBonusEnabled) return
-    const handleFocus = () => { fetchProfile(); fetchBonuses() }
-    window.addEventListener("focus", handleFocus)
-    return () => window.removeEventListener("focus", handleFocus)
-  }, [referralBonusEnabled])
+  useEffect(() => { setSelBI(null); setBetIds([]); if (!selPl) return; fetchBetIds(selPl.id) }, [selPl])
 
-  useEffect(() => {
-    setSelectedBetId(null); setBetIds([])
-    if (!selectedPlatform) return
-    fetchBetIds(selectedPlatform.id)
-  }, [selectedPlatform])
+  const fetchProfile = async () => { setLoadP(true); try { setProfile(await authApi.getProfile()) } catch {} finally { setLoadP(false) } }
+  const fetchBonuses = async () => { setLoadB(true); try { setBonuses((await bonusApi.getAll(1)).results) } catch {} finally { setLoadB(false) } }
+  const fetchPlatforms = async () => { setLoadPl(true); try { setPlatforms((await platformApi.getAll("deposit")).filter((p:Platform)=>p.enable)) } catch {} finally { setLoadPl(false) } }
+  const fetchBetIds = async (id:string) => { setLoadBI(true); try { setBetIds(await userAppIdApi.getByPlatform(id)) } catch {} finally { setLoadBI(false) } }
 
-  const fetchProfile = async () => {
-    setIsLoadingProfile(true)
-    try { setUserProfile(await authApi.getProfile()) } catch {}
-    finally { setIsLoadingProfile(false) }
-  }
-
-  const fetchBonuses = async () => {
-    setIsLoadingBonuses(true)
-    try { setBonuses((await bonusApi.getAll(1)).results) } catch {}
-    finally { setIsLoadingBonuses(false) }
-  }
-
-  const fetchPlatforms = async () => {
-    setIsLoadingPlatforms(true)
-    try { setPlatforms((await platformApi.getAll("deposit")).filter((p: Platform) => p.enable)) } catch {}
-    finally { setIsLoadingPlatforms(false) }
-  }
-
-  const fetchBetIds = async (platformId: string) => {
-    setIsLoadingBetIds(true)
-    try { setBetIds(await userAppIdApi.getByPlatform(platformId)) } catch {}
-    finally { setIsLoadingBetIds(false) }
-  }
-
-  const validateForm = () => {
-    if (!selectedPlatform) { toast.error("Veuillez sélectionner une plateforme"); return false }
-    if (!selectedBetId) { toast.error("Veuillez sélectionner votre ID de pari"); return false }
-    const amountNum = Number(amount)
-    if (!amount || amountNum <= 0) { toast.error("Veuillez saisir un montant valide"); return false }
-    if (amountNum > bonusAvailable) { toast.error(`Le montant dépasse votre solde bonus (${bonusAvailable.toLocaleString()} FCFA)`); return false }
+  const validate = () => {
+    if (!selPl){toast.error("Sélectionner une plateforme");return false}
+    if (!selBI){toast.error("Sélectionner votre ID");return false}
+    const n=Number(amount); if(!amount||n<=0){toast.error("Montant invalide");return false}
+    if(n>bonusAvail){toast.error("Dépasse votre solde");return false}
     return true
   }
 
-  const handleConfirm = async () => {
-    if (!selectedPlatform || !selectedBetId) return
-    setIsSubmitting(true)
-    try {
-      await bonusTransactionApi.create({ app: selectedPlatform.id, user_app_id: selectedBetId.user_app_id, amount: Number(amount) })
-      toast.success("Transaction bonus créée avec succès!")
-      setSelectedPlatform(null); setSelectedBetId(null); setAmount(""); setIsConfirmOpen(false)
-      await Promise.all([fetchProfile(), fetchBonuses()])
-    } catch {}
-    finally { setIsSubmitting(false) }
+  const confirm = async () => {
+    if (!selPl||!selBI) return; setSubmitting(true)
+    try { await bonusTransactionApi.create({app:selPl.id,user_app_id:selBI.user_app_id,amount:Number(amount)}); toast.success("Transaction créée!"); setSelPl(null);setSelBI(null);setAmount("");setConfirmOpen(false); await Promise.all([fetchProfile(),fetchBonuses()]) }
+    catch {} finally { setSubmitting(false) }
   }
 
-  if (isLoadingSettings) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-7 h-7 text-primary animate-spin" />
-      </div>
-    )
-  }
-
+  if (isLoadingSettings) return <div style={{ display:"flex", alignItems:"center", justifyContent:"center", minHeight:"60vh" }}><Loader2 style={{ width:"24px", height:"24px", color:"var(--accent)", animation:"spin 1s linear infinite" }}/></div>
   if (!referralBonusEnabled) return null
 
   return (
-    <div className="space-y-5 pb-6 animate-in fade-in duration-300">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Link href="/dashboard" className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground transition-colors">
-          <ChevronLeft className="w-4 h-4" />
-        </Link>
-        <div className="flex-1">
-          <h1 className="text-lg font-bold text-foreground">Mes bonus</h1>
-          <p className="text-xs text-muted-foreground">Parrainage & Récompenses</p>
+    <div className="animate-float-up" style={{ paddingBottom:"2rem" }}>
+      <div style={{ display:"flex", alignItems:"center", gap:"12px", padding:"1rem 0 1rem" }}>
+        <button onClick={()=>router.back()} style={BACK}><ArrowLeft style={{ width:"16px", height:"16px", color:"var(--muted-foreground)" }}/></button>
+        <div style={{ flex:1 }}>
+          <h1 style={{ fontSize:"1.15rem", fontWeight:800, letterSpacing:"-0.025em" }}>Mes Bonus</h1>
+          <p style={{ fontSize:"0.72rem", color:"var(--muted-foreground)", marginTop:"1px" }}>Parrainage & Récompenses</p>
         </div>
       </div>
 
       {/* Balance card */}
-      <div className="surface-hero rounded-2xl p-5">
-        <div className="flex items-center gap-2 mb-3">
-          <Wallet className="w-4 h-4 text-white/60" />
-          <p className="text-xs text-white/60 font-medium">Solde bonus disponible</p>
-        </div>
-        {isLoadingProfile ? (
-          <Loader2 className="w-6 h-6 animate-spin text-white/60" />
-        ) : (
-          <p className="text-3xl font-bold text-white">
-            {bonusAvailable.toLocaleString()}
-            <span className="text-base font-medium text-white/60 ml-1.5">FCFA</span>
-          </p>
-        )}
-        <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between">
-          <p className="text-xs text-white/50">{bonuses.length} bonus reçu(s)</p>
+      <div style={{ borderRadius:"14px", padding:"1.25rem", marginBottom:"1rem", background:"linear-gradient(145deg,#1a1a2e 0%,#16213e 100%)", border:"1px solid rgba(201,168,76,0.20)", boxShadow:"0 8px 24px rgba(26,26,46,0.25)" }}>
+        <p style={{ fontSize:"0.65rem", fontWeight:700, letterSpacing:"0.14em", textTransform:"uppercase", color:"rgba(201,168,76,0.65)", marginBottom:"6px" }}>Solde bonus disponible</p>
+        {loadP ? <Loader2 style={{ width:"20px", height:"20px", color:"#c9a84c", animation:"spin 1s linear infinite" }}/> :
+          <p style={{ fontSize:"2rem", fontWeight:800, color:"white", letterSpacing:"-0.03em" }}>
+            {bonusAvail.toLocaleString()}<span style={{ fontSize:"0.9rem", fontWeight:500, color:"rgba(255,255,255,0.50)", marginLeft:"6px" }}>FCFA</span>
+          </p>}
+        <div style={{ marginTop:"12px", paddingTop:"12px", borderTop:"1px solid rgba(255,255,255,0.08)" }}>
+          <p style={{ fontSize:"0.72rem", color:"rgba(255,255,255,0.40)" }}>{bonuses.length} bonus reçu(s)</p>
         </div>
       </div>
 
-      {/* Conversion form */}
-      {!isLoadingProfile && bonusAvailable > 0 && (
-        <div className="rounded-2xl border border-border/60 bg-card overflow-hidden">
-          <div className="px-5 pt-5 pb-4 border-b border-border/50">
-            <h2 className="text-sm font-semibold text-foreground">Convertir en crédit de pari</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">Transférez votre bonus vers votre compte de pari</p>
+      {/* Form */}
+      {!loadP && bonusAvail > 0 && (
+        <div style={{ ...CARD, marginBottom:"1rem" }}>
+          <div style={{ padding:"14px 16px 12px", borderBottom:"1px solid var(--border)", background:"var(--muted)" }}>
+            <p style={{ fontSize:"0.82rem", fontWeight:700 }}>Convertir en crédit de pari</p>
+            <p style={{ fontSize:"0.72rem", color:"var(--muted-foreground)", marginTop:"2px" }}>Transférez votre bonus vers votre compte</p>
           </div>
-          <div className="p-5 space-y-4">
+          <div style={{ padding:"1rem", display:"flex", flexDirection:"column", gap:"12px" }}>
             {/* Platform */}
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Plateforme</label>
-              <div className="relative">
-                <button
-                  onClick={() => { setIsPlatformOpen(!isPlatformOpen); setIsBetIdOpen(false) }}
-                  disabled={isLoadingPlatforms}
-                  className="w-full h-11 px-3.5 rounded-xl border border-border bg-muted/40 flex items-center justify-between text-sm hover:border-primary/40 transition-colors disabled:opacity-50"
-                >
-                  {isLoadingPlatforms ? (
-                    <span className="flex items-center gap-2 text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Chargement…</span>
-                  ) : selectedPlatform ? (
-                    <span className="flex items-center gap-2">
-                      {selectedPlatform.image && <Image src={selectedPlatform.image} alt={selectedPlatform.name} width={20} height={20} className="rounded object-contain" />}
-                      <span className="text-foreground font-medium">{selectedPlatform.name}</span>
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">Sélectionner une plateforme</span>
-                  )}
-                  <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${isPlatformOpen ? "rotate-180" : ""}`} />
+              <label style={{ fontSize:"0.65rem", fontWeight:700, letterSpacing:"0.10em", textTransform:"uppercase", color:"var(--muted-foreground)", display:"block", marginBottom:"5px" }}>Plateforme</label>
+              <div style={{ position:"relative" }}>
+                <button onClick={()=>{setPlOpen(!plOpen);setBiOpen(false)}} disabled={loadPl}
+                  style={{ ...INPUT_S, display:"flex", alignItems:"center", justifyContent:"space-between", cursor:"pointer", height:"44px", paddingRight:"12px" } as any}>
+                  {loadPl ? <span style={{ display:"flex", alignItems:"center", gap:"8px", color:"var(--muted-foreground)" }}><Loader2 style={{ width:"14px", height:"14px", animation:"spin 1s linear infinite" }}/>Chargement…</span>
+                    : selPl ? <span style={{ display:"flex", alignItems:"center", gap:"8px" }}>{selPl.image&&<Image src={selPl.image} alt={selPl.name} width={18} height={18} style={{ objectFit:"contain", borderRadius:"4px" }}/>}<span style={{ fontWeight:600 }}>{selPl.name}</span></span>
+                    : <span style={{ color:"var(--muted-foreground)" }}>Sélectionner une plateforme</span>}
+                  <ChevronDown style={{ width:"14px", height:"14px", color:"var(--muted-foreground)", transform:plOpen?"rotate(180deg)":"none" }}/>
                 </button>
-                {isPlatformOpen && (
-                  <div className="absolute z-20 top-full left-0 right-0 mt-1 bg-popover rounded-xl border border-border shadow-lg overflow-hidden animate-in fade-in duration-150">
-                    <div className="max-h-56 overflow-y-auto">
-                      {platforms.length === 0 ? (
-                        <p className="p-4 text-sm text-muted-foreground text-center">Aucune plateforme disponible</p>
-                      ) : platforms.map((p) => (
-                        <button
-                          key={p.id}
-                          onClick={() => { setSelectedPlatform(p); setIsPlatformOpen(false) }}
-                          className={`w-full px-4 py-2.5 flex items-center gap-3 text-sm hover:bg-muted transition-colors text-left ${selectedPlatform?.id === p.id ? "bg-primary/5 text-primary" : "text-foreground"}`}
-                        >
-                          {p.image && <Image src={p.image} alt={p.name} width={22} height={22} className="rounded object-contain flex-shrink-0" />}
-                          <span className="font-medium flex-1">{p.name}</span>
-                          {selectedPlatform?.id === p.id && <CheckCircle2 className="w-4 h-4 flex-shrink-0" />}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                {plOpen && <div style={{ position:"absolute", zIndex:20, top:"100%", left:0, right:0, marginTop:"3px", background:"var(--card)", border:"1px solid var(--border)", borderRadius:"10px", boxShadow:"0 8px 24px rgba(0,0,0,0.10)", overflow:"hidden", maxHeight:"220px", overflowY:"auto" }}>
+                  {platforms.length===0 ? <p style={{ padding:"1rem", fontSize:"0.82rem", color:"var(--muted-foreground)", textAlign:"center" }}>Aucune plateforme</p>
+                    : platforms.map(p=>(
+                      <button key={p.id} onClick={()=>{setSelPl(p);setPlOpen(false)}} style={{ width:"100%", display:"flex", alignItems:"center", gap:"10px", padding:"10px 14px", fontSize:"0.875rem", fontWeight:500, cursor:"pointer", border:"none", background:selPl?.id===p.id?"rgba(201,168,76,0.08)":"transparent", color:"var(--foreground)", textAlign:"left" }}>
+                        {p.image&&<Image src={p.image} alt={p.name} width={20} height={20} style={{ objectFit:"contain", borderRadius:"4px" }}/>}
+                        <span style={{ flex:1 }}>{p.name}</span>
+                        {selPl?.id===p.id&&<CheckCircle2 style={{ width:"14px", height:"14px", color:"var(--accent)" }}/>}
+                      </button>))}
+                </div>}
               </div>
             </div>
-
-            {/* Bet ID */}
+            {/* BetID */}
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">ID de pari</label>
-              <div className="relative">
-                <button
-                  onClick={() => { if (selectedPlatform) { setIsBetIdOpen(!isBetIdOpen); setIsPlatformOpen(false) } }}
-                  disabled={!selectedPlatform || isLoadingBetIds}
-                  className="w-full h-11 px-3.5 rounded-xl border border-border bg-muted/40 flex items-center justify-between text-sm hover:border-primary/40 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isLoadingBetIds ? (
-                    <span className="flex items-center gap-2 text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Chargement…</span>
-                  ) : selectedBetId ? (
-                    <span className="font-semibold text-foreground font-mono">{selectedBetId.user_app_id}</span>
-                  ) : (
-                    <span className="text-muted-foreground">{selectedPlatform ? "Sélectionner votre ID" : "Choisir d'abord une plateforme"}</span>
-                  )}
-                  <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${isBetIdOpen ? "rotate-180" : ""}`} />
+              <label style={{ fontSize:"0.65rem", fontWeight:700, letterSpacing:"0.10em", textTransform:"uppercase", color:"var(--muted-foreground)", display:"block", marginBottom:"5px" }}>ID de pari</label>
+              <div style={{ position:"relative" }}>
+                <button onClick={()=>{if(selPl){setBiOpen(!biOpen);setPlOpen(false)}}} disabled={!selPl||loadBI}
+                  style={{ ...INPUT_S, display:"flex", alignItems:"center", justifyContent:"space-between", cursor:selPl?"pointer":"not-allowed", opacity:!selPl?0.55:1, height:"44px", paddingRight:"12px" } as any}>
+                  {loadBI ? <span style={{ display:"flex", alignItems:"center", gap:"8px", color:"var(--muted-foreground)" }}><Loader2 style={{ width:"14px", height:"14px", animation:"spin 1s linear infinite" }}/>Chargement…</span>
+                    : selBI ? <span style={{ fontFamily:"monospace", fontWeight:700 }}>{selBI.user_app_id}</span>
+                    : <span style={{ color:"var(--muted-foreground)" }}>{selPl?"Sélectionner votre ID":"Choisir d'abord une plateforme"}</span>}
+                  <ChevronDown style={{ width:"14px", height:"14px", color:"var(--muted-foreground)", transform:biOpen?"rotate(180deg)":"none" }}/>
                 </button>
-                {isBetIdOpen && (
-                  <div className="absolute z-20 top-full left-0 right-0 mt-1 bg-popover rounded-xl border border-border shadow-lg overflow-hidden animate-in fade-in duration-150">
-                    <div className="max-h-56 overflow-y-auto">
-                      {betIds.length === 0 ? (
-                        <div className="p-4 text-center">
-                          <p className="text-sm text-muted-foreground mb-2">Aucun ID enregistré</p>
-                          <Link href="/dashboard/phones" className="text-xs font-medium text-primary hover:underline">Ajouter un ID →</Link>
-                        </div>
-                      ) : betIds.map((b) => (
-                        <button
-                          key={b.id}
-                          onClick={() => { setSelectedBetId(b); setIsBetIdOpen(false) }}
-                          className={`w-full px-4 py-2.5 flex items-center justify-between text-sm hover:bg-muted transition-colors ${selectedBetId?.id === b.id ? "bg-primary/5 text-primary" : "text-foreground"}`}
-                        >
-                          <span className="font-mono font-medium">{b.user_app_id}</span>
-                          {selectedBetId?.id === b.id && <CheckCircle2 className="w-4 h-4" />}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                {biOpen && <div style={{ position:"absolute", zIndex:20, top:"100%", left:0, right:0, marginTop:"3px", background:"var(--card)", border:"1px solid var(--border)", borderRadius:"10px", boxShadow:"0 8px 24px rgba(0,0,0,0.10)", overflow:"hidden", maxHeight:"220px", overflowY:"auto" }}>
+                  {betIds.length===0 ? <div style={{ padding:"1rem", textAlign:"center" }}><p style={{ fontSize:"0.82rem", color:"var(--muted-foreground)", marginBottom:"6px" }}>Aucun ID enregistré</p><Link href="/dashboard/phones" style={{ fontSize:"0.78rem", fontWeight:700, color:"var(--accent)", textDecoration:"none" }}>Ajouter un ID →</Link></div>
+                    : betIds.map(b=>(
+                      <button key={b.id} onClick={()=>{setSelBI(b);setBiOpen(false)}} style={{ width:"100%", display:"flex", alignItems:"center", justifyContent:"space-between", padding:"10px 14px", fontSize:"0.875rem", cursor:"pointer", border:"none", background:selBI?.id===b.id?"rgba(201,168,76,0.08)":"transparent", color:"var(--foreground)" }}>
+                        <span style={{ fontFamily:"monospace", fontWeight:700 }}>{b.user_app_id}</span>
+                        {selBI?.id===b.id&&<CheckCircle2 style={{ width:"14px", height:"14px", color:"var(--accent)" }}/>}
+                      </button>))}
+                </div>}
               </div>
             </div>
-
             {/* Amount */}
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-medium text-muted-foreground">Montant</label>
-                <button type="button" onClick={() => setAmount(String(bonusAvailable))} className="text-xs font-medium text-primary hover:underline">
-                  Max: {bonusAvailable.toLocaleString()} FCFA
-                </button>
+              <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"5px" }}>
+                <label style={{ fontSize:"0.65rem", fontWeight:700, letterSpacing:"0.10em", textTransform:"uppercase", color:"var(--muted-foreground)" }}>Montant</label>
+                <button onClick={()=>setAmount(String(bonusAvail))} style={{ fontSize:"0.72rem", fontWeight:700, color:"var(--accent)", background:"none", border:"none", cursor:"pointer" }}>Max: {bonusAvail.toLocaleString()} FCFA</button>
               </div>
-              <div className="relative">
-                <input
-                  type="number"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  min={1}
-                  max={bonusAvailable}
-                  placeholder="Montant"
-                  className={inputCls + " pr-14"}
-                />
-                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium">FCFA</span>
+              <div style={{ position:"relative" }}>
+                <input type="number" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Montant" style={{ ...INPUT_S, paddingRight:"52px" }}
+                  onFocus={e=>{e.currentTarget.style.borderColor="var(--accent)";e.currentTarget.style.boxShadow="0 0 0 3px rgba(201,168,76,0.12)"}}
+                  onBlur={e=>{e.currentTarget.style.borderColor="var(--border)";e.currentTarget.style.boxShadow="none"}}/>
+                <span style={{ position:"absolute", right:"12px", top:"50%", transform:"translateY(-50%)", fontSize:"0.72rem", color:"var(--muted-foreground)", fontWeight:600 }}>FCFA</span>
               </div>
-              {Number(amount) > bonusAvailable && bonusAvailable > 0 && (
-                <p className="text-xs text-red-500 mt-1">Le montant dépasse votre solde disponible</p>
-              )}
+              {Number(amount)>bonusAvail&&bonusAvail>0&&<p style={{ fontSize:"0.72rem", color:"#c0392b", marginTop:"4px" }}>Dépasse votre solde disponible</p>}
             </div>
-
-            <button
-              onClick={() => { if (validateForm()) setIsConfirmOpen(true) }}
-              disabled={!selectedPlatform || !selectedBetId || !amount || Number(amount) > bonusAvailable}
-              className="w-full h-11 rounded-xl bg-primary text-primary-foreground font-medium text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              Convertir le bonus <ArrowRight className="w-4 h-4" />
+            <button onClick={()=>{if(validate())setConfirmOpen(true)}} disabled={!selPl||!selBI||!amount||Number(amount)>bonusAvail}
+              style={{ ...BTN_GOLD, opacity:(!selPl||!selBI||!amount)?0.5:1 }}>
+              Convertir le bonus <ArrowRight style={{ width:"15px", height:"15px" }}/>
             </button>
           </div>
         </div>
       )}
 
-      {/* Bonus history */}
-      <div className="space-y-3">
-        <h2 className="text-sm font-semibold text-foreground">Historique des bonus</h2>
-        {isLoadingBonuses ? (
-          <div className="flex items-center justify-center py-10">
-            <Loader2 className="w-6 h-6 text-primary animate-spin" />
-          </div>
-        ) : bonuses.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 rounded-2xl border border-border/60 bg-card text-center">
-            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-              <Gift className="w-5 h-5" />
+      {/* History */}
+      <div>
+        <h2 style={{ fontSize:"0.875rem", fontWeight:800, letterSpacing:"-0.02em", marginBottom:"0.75rem" }}>Historique des bonus</h2>
+        {loadB ? <div style={{ display:"flex", alignItems:"center", justifyContent:"center", padding:"3rem 0" }}><Loader2 style={{ width:"22px", height:"22px", color:"var(--accent)", animation:"spin 1s linear infinite" }}/></div>
+          : bonuses.length===0 ? (
+            <div style={{ ...CARD, display:"flex", flexDirection:"column", alignItems:"center", padding:"3rem 1rem", textAlign:"center" }}>
+              <div style={{ height:"48px", width:"48px", borderRadius:"12px", display:"flex", alignItems:"center", justifyContent:"center", background:"rgba(201,168,76,0.08)", border:"1px solid rgba(201,168,76,0.18)", marginBottom:"12px" }}><Gift style={{ width:"20px", height:"20px", color:"var(--accent)" }}/></div>
+              <p style={{ fontSize:"0.875rem", fontWeight:700 }}>Aucun bonus</p>
+              <p style={{ fontSize:"0.75rem", color:"var(--muted-foreground)", marginTop:"4px" }}>Vos bonus de parrainage apparaîtront ici</p>
             </div>
-            <p className="text-sm font-semibold text-foreground">Aucun bonus</p>
-            <p className="text-xs text-muted-foreground mt-1">Vos bonus de parrainage apparaîtront ici</p>
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-border/60 bg-card overflow-hidden">
-            {bonuses.map((bonus, index) => (
-              <div
-                key={bonus.id}
-                className={`flex items-center gap-3 px-4 py-3.5 ${index !== bonuses.length - 1 ? "border-b border-border/40" : ""}`}
-              >
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg flex-shrink-0 bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                  <Sparkles className="w-4 h-4" />
+          ) : (
+            <div style={CARD}>
+              {bonuses.map((b,i)=>(
+                <div key={b.id} style={{ display:"flex", alignItems:"center", gap:"12px", padding:"14px 16px", borderTop:i>0?"1px solid var(--border)":"none" }}>
+                  <div style={{ height:"36px", width:"36px", borderRadius:"9px", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, background:"rgba(201,168,76,0.10)", border:"1px solid rgba(201,168,76,0.20)" }}>
+                    <Sparkles style={{ width:"15px", height:"15px", color:"var(--accent)" }}/>
+                  </div>
+                  <div style={{ flex:1, minWidth:0 }}>
+                    <p style={{ fontSize:"0.82rem", fontWeight:700, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{b.reason_bonus||"Bonus de parrainage"}</p>
+                    <p style={{ fontSize:"0.7rem", color:"var(--muted-foreground)", marginTop:"2px" }}>{format(new Date(b.created_at),"dd MMM yyyy à HH:mm",{locale:fr})}</p>
+                  </div>
+                  <p style={{ fontSize:"0.82rem", fontWeight:800, color:"var(--accent)", flexShrink:0 }}>+{parseFloat(b.amount).toLocaleString()} <span style={{ fontSize:"0.65rem", opacity:0.7 }}>FCFA</span></p>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate">{bonus.reason_bonus || "Bonus de parrainage"}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {format(new Date(bonus.created_at), "dd MMM yyyy à HH:mm", { locale: fr })}
-                  </p>
-                </div>
-                <p className="text-sm font-bold text-amber-600 dark:text-amber-400 tabular-nums flex-shrink-0">
-                  +{parseFloat(bonus.amount).toLocaleString()} <span className="text-xs font-medium text-muted-foreground">FCFA</span>
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
       </div>
 
-      {/* Confirmation modal */}
-      {isConfirmOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-2xl border border-border bg-card shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-border/60">
-              <h3 className="text-base font-semibold text-foreground">Confirmer la transaction</h3>
-              <button onClick={() => setIsConfirmOpen(false)} disabled={isSubmitting} className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground hover:text-foreground transition-colors">
-                <X className="w-4 h-4" />
-              </button>
+      {/* Modal */}
+      {confirmOpen && (
+        <div style={{ position:"fixed", inset:0, zIndex:50, display:"flex", alignItems:"flex-end", justifyContent:"center", padding:"1rem", background:"rgba(0,0,0,0.55)", backdropFilter:"blur(4px)" }}>
+          <div style={{ width:"100%", maxWidth:"400px", background:"var(--card)", border:"1px solid var(--border)", borderRadius:"18px", overflow:"hidden" }}>
+            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"16px 18px", borderBottom:"1px solid var(--border)" }}>
+              <p style={{ fontSize:"1rem", fontWeight:800 }}>Confirmer la transaction</p>
+              <button onClick={()=>setConfirmOpen(false)} disabled={submitting} style={{ height:"32px", width:"32px", borderRadius:"8px", border:"1px solid var(--border)", background:"var(--muted)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}><X style={{ width:"14px", height:"14px", color:"var(--muted-foreground)" }}/></button>
             </div>
-            <div className="p-5 space-y-3">
-              <div className="rounded-xl bg-muted/50 border border-border/60 p-4 space-y-2.5">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Plateforme</span>
-                  <span className="font-medium text-foreground">{selectedPlatform?.name}</span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">ID de pari</span>
-                  <span className="font-mono font-medium text-foreground">{selectedBetId?.user_app_id}</span>
-                </div>
-                <div className="flex items-center justify-between pt-2.5 border-t border-border/60 text-sm">
-                  <span className="text-muted-foreground">Montant</span>
-                  <span className="text-lg font-bold text-amber-600 dark:text-amber-400 tabular-nums">
-                    {Number(amount).toLocaleString()} FCFA
-                  </span>
+            <div style={{ padding:"16px 18px" }}>
+              <div style={{ background:"var(--muted)", border:"1px solid var(--border)", borderRadius:"10px", padding:"14px", display:"flex", flexDirection:"column", gap:"10px" }}>
+                {[["Plateforme",selPl?.name],["ID de pari",selBI?.user_app_id]].map(([l,v])=>(
+                  <div key={l} style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}><span style={{ fontSize:"0.82rem", color:"var(--muted-foreground)" }}>{l}</span><span style={{ fontSize:"0.82rem", fontWeight:700 }}>{v}</span></div>
+                ))}
+                <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", paddingTop:"10px", borderTop:"1px solid var(--border)" }}>
+                  <span style={{ fontSize:"0.82rem", color:"var(--muted-foreground)" }}>Montant</span>
+                  <span style={{ fontSize:"1.1rem", fontWeight:800, color:"var(--accent)" }}>{Number(amount).toLocaleString()} FCFA</span>
                 </div>
               </div>
             </div>
-            <div className="px-5 pb-5 grid grid-cols-2 gap-2.5">
-              <button onClick={() => setIsConfirmOpen(false)} disabled={isSubmitting} className="h-11 rounded-xl border border-border text-muted-foreground font-medium text-sm hover:bg-muted transition-colors disabled:opacity-50">
-                Annuler
-              </button>
-              <button onClick={handleConfirm} disabled={isSubmitting} className="h-11 rounded-xl bg-primary text-primary-foreground font-medium text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-60">
-                {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Confirmer <ArrowRight className="w-4 h-4" /></>}
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"10px", padding:"0 18px 18px" }}>
+              <button onClick={()=>setConfirmOpen(false)} disabled={submitting} style={{ height:"44px", borderRadius:"9px", border:"1.5px solid var(--border)", background:"transparent", fontSize:"0.875rem", fontWeight:700, cursor:"pointer", color:"var(--muted-foreground)" }}>Annuler</button>
+              <button onClick={confirm} disabled={submitting} style={{ ...BTN_GOLD, height:"44px", opacity:submitting?0.65:1 }}>
+                {submitting?<Loader2 style={{ width:"16px", height:"16px", animation:"spin 1s linear infinite" }}/>:<>Confirmer <ArrowRight style={{ width:"15px", height:"15px" }}/></>}
               </button>
             </div>
           </div>

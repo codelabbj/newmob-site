@@ -1,137 +1,87 @@
-"use client"
-
+﻿"use client"
 import type React from "react"
 import { getBrandConfig } from "@/lib/brand-config"
 import { Logo } from "@/components/logo"
-import { UserPlus, CreditCard, TrendingUp, CheckCircle2 } from "lucide-react"
+import { UserPlus, CreditCard, TrendingUp, Shield, Clock, Zap } from "lucide-react"
 
-/* ── "How it works" steps shown on the left panel ── */
-const HOW_IT_WORKS = [
-  {
-    step: "01",
-    icon: UserPlus,
-    title: "Créez votre compte",
-    desc: "Inscrivez-vous en 2 minutes. Renseignez vos informations et choisissez un mot de passe sécurisé.",
-  },
-  {
-    step: "02",
-    icon: CreditCard,
-    title: "Effectuez un dépôt",
-    desc: "Sélectionnez votre plateforme de paris, votre réseau Mobile Money et le montant souhaité.",
-  },
-  {
-    step: "03",
-    icon: TrendingUp,
-    title: "Misez & retirez",
-    desc: "Vos fonds sont crédités instantanément. Retirez vos gains quand vous voulez, directement sur votre mobile.",
-  },
+const STEPS = [
+  { n:"01", icon:UserPlus,   t:"Créez votre compte",  d:"Inscrivez-vous en 2 minutes avec vos informations." },
+  { n:"02", icon:CreditCard, t:"Effectuez un dépôt",  d:"Sélectionnez plateforme, réseau Mobile Money et montant." },
+  { n:"03", icon:TrendingUp, t:"Misez & retirez",      d:"Fonds crédités instantanément. Retirez quand vous voulez." },
 ]
-
-const TRUST_ITEMS = [
-  "Transactions sécurisées SSL",
-  "Support disponible 24h/24",
-  "Aucun frais cachés",
+const TRUST = [
+  { icon:Shield, l:"SSL 256-bit" },
+  { icon:Clock,  l:"Support 24h/24" },
+  { icon:Zap,    l:"Paiement instant" },
 ]
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   const brand = getBrandConfig()
-
   return (
-    <div className="min-h-screen bg-background">
-
-      {/* ── Mobile top bar ── */}
-      <div className="lg:hidden px-5 pt-7 pb-4 flex items-center justify-between">
-        <Logo variant="full" iconSize={30} />
+    <div style={{ minHeight: "100vh", background: "var(--background)" }}>
+      {/* Mobile header */}
+      <div className="lg:hidden" style={{ padding: "1.5rem 1.25rem 1rem", borderBottom: "1px solid var(--border)", background: "var(--card)" }}>
+        <Logo variant="full" iconSize={32} />
       </div>
 
-      <div className="lg:grid lg:min-h-screen lg:grid-cols-[1fr_480px]">
+      <div className="lg:grid lg:min-h-screen" style={{ gridTemplateColumns: "1fr 480px" }}>
 
-        {/* ════════════════════════════════════════
-            LEFT — brand & how-it-works panel
-            (desktop only)
-        ════════════════════════════════════════ */}
-        <div className="hidden lg:flex surface-hero flex-col justify-between overflow-hidden relative p-12 xl:p-16">
+        {/* LEFT PANEL */}
+        <div className="hidden lg:flex surface-hero grid-overlay" style={{ flexDirection: "column", justifyContent: "space-between", padding: "3.5rem 4rem", position: "relative", overflow: "hidden" }}>
+          <div style={{ position: "absolute", top: "-80px", right: "-80px", width: "320px", height: "320px", borderRadius: "9999px", background: "rgba(201,168,76,0.06)", filter: "blur(80px)", pointerEvents: "none" }} />
+          <div style={{ position: "absolute", bottom: "-100px", left: "-60px", width: "400px", height: "400px", borderRadius: "9999px", background: "rgba(15,52,96,0.25)", filter: "blur(80px)", pointerEvents: "none" }} />
 
-          {/* decorative blobs */}
-          <div className="absolute -top-40 -left-40 h-96 w-96 rounded-full bg-white/[0.04] blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-48 -right-24 h-[540px] w-[540px] rounded-full bg-black/10 blur-3xl pointer-events-none" />
-
-          {/* dot grid */}
-          <div className="absolute inset-0 pointer-events-none opacity-[0.06]" style={{
-            backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.8) 1px, transparent 1px)",
-            backgroundSize: "28px 28px",
-          }} />
-
-          {/* logo */}
-          <div className="relative z-10">
-            <Logo variant="full" iconSize={42} className="text-white" />
+          <div style={{ position: "relative", zIndex: 10 }}>
+            <Logo variant="full" iconSize={40} />
           </div>
 
-          {/* main content */}
-          <div className="relative z-10 space-y-10 max-w-[420px]">
+          <div style={{ position: "relative", zIndex: 10, maxWidth: "400px" }}>
+            {/* Gold rule */}
+            <div style={{ width: "40px", height: "3px", background: "linear-gradient(90deg,#c9a84c,#f0d080)", borderRadius: "2px", marginBottom: "1.5rem" }} />
+            <p style={{ fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: "rgba(201,168,76,0.65)", marginBottom: "0.75rem" }}>{brand.name} · Plateforme officielle</p>
+            <h1 style={{ fontSize: "2.4rem", fontWeight: 800, color: "white", lineHeight: 1.06, letterSpacing: "-0.03em", marginBottom: "0.875rem" }}>
+              La façon la plus<br />simple de gérer<br />
+              <span style={{ color: "rgba(255,255,255,0.40)" }}>vos paris.</span>
+            </h1>
+            <p style={{ fontSize: "0.85rem", color: "rgba(255,255,255,0.50)", lineHeight: 1.6, marginBottom: "2.5rem", maxWidth: "320px" }}>
+              Dépôts, retraits et coupons — tout centralisé, sécurisé, instantané.
+            </p>
 
-            {/* headline */}
-            <div className="space-y-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/40">
-                {brand.name} · {brand.titleSuffix}
-              </p>
-              <h1 className="text-[2.4rem] font-bold text-white leading-[1.1] tracking-tight">
-                La façon la plus<br />
-                simple de gérer<br />
-                <span className="text-white/50">vos paris.</span>
-              </h1>
-              <p className="text-[13px] text-white/55 leading-relaxed max-w-xs">
-                Dépôts, retraits et coupons — tout centralisé, sécurisé et accessible depuis votre téléphone.
-              </p>
-            </div>
-
-            {/* how it works */}
-            <div className="space-y-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/35 mb-4">
-                Comment ça marche
-              </p>
-              {HOW_IT_WORKS.map(({ step, icon: Icon, title, desc }, i) => (
-                <div key={step} className="relative flex items-start gap-4">
-                  {/* connector line */}
-                  {i < HOW_IT_WORKS.length - 1 && (
-                    <div className="absolute left-[18px] top-[42px] w-[2px] h-[calc(100%+4px)] bg-white/[0.12]" />
-                  )}
-                  {/* step circle */}
-                  <div className="relative flex-shrink-0 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 border border-white/15 text-white z-10">
-                    <Icon className="w-4 h-4" />
+            {/* Steps */}
+            <div style={{ marginBottom: "2rem" }}>
+              {STEPS.map(({ n, icon: Icon, t, d }, i) => (
+                <div key={n} style={{ display: "flex", gap: "1rem", paddingBottom: "1.25rem", position: "relative" }}>
+                  {i < STEPS.length - 1 && <div style={{ position: "absolute", left: "16px", top: "38px", width: "1px", height: "calc(100% - 4px)", background: "rgba(201,168,76,0.15)" }} />}
+                  <div style={{ flexShrink: 0, height: "32px", width: "32px", borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(201,168,76,0.10)", border: "1px solid rgba(201,168,76,0.22)", position: "relative", zIndex: 1 }}>
+                    <Icon style={{ width: "14px", height: "14px", color: "#c9a84c" }} />
                   </div>
-                  <div className="pb-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] font-bold text-white/30 tabular-nums">{step}</span>
-                      <p className="text-sm font-semibold text-white">{title}</p>
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "3px" }}>
+                      <span style={{ fontSize: "0.6rem", fontWeight: 700, color: "rgba(201,168,76,0.50)" }}>{n}</span>
+                      <p style={{ fontSize: "0.875rem", fontWeight: 700, color: "white" }}>{t}</p>
                     </div>
-                    <p className="text-[12px] text-white/45 leading-relaxed">{desc}</p>
+                    <p style={{ fontSize: "0.75rem", color: "rgba(255,255,255,0.40)", lineHeight: 1.5 }}>{d}</p>
                   </div>
                 </div>
               ))}
             </div>
 
-            {/* trust pills */}
-            <div className="flex flex-wrap gap-2">
-              {TRUST_ITEMS.map(item => (
-                <div key={item} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/8 border border-white/10 text-[11px] font-medium text-white/60">
-                  <CheckCircle2 className="w-3 h-3 flex-shrink-0 text-white/40" />
-                  {item}
+            {/* Trust */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+              {TRUST.map(({ icon: Icon, l }) => (
+                <div key={l} style={{ display: "flex", alignItems: "center", gap: "6px", padding: "5px 10px", borderRadius: "6px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                  <Icon style={{ width: "11px", height: "11px", color: "#c9a84c" }} />
+                  <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "rgba(255,255,255,0.50)" }}>{l}</span>
                 </div>
               ))}
             </div>
           </div>
         </div>
 
-        {/* ════════════════════════════════════════
-            RIGHT — form panel
-        ════════════════════════════════════════ */}
-        <div className="flex flex-col items-center justify-center px-5 py-8 lg:px-10 lg:py-10 min-h-[calc(100vh-5rem)] lg:min-h-screen bg-background">
-          <div className="w-full max-w-[420px]">
-            {children}
-          </div>
+        {/* RIGHT PANEL */}
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem 1.25rem", minHeight: "calc(100vh - 5rem)", background: "var(--background)" }} className="lg:min-h-screen lg:px-10">
+          <div style={{ width: "100%", maxWidth: "400px" }}>{children}</div>
         </div>
-
       </div>
     </div>
   )

@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { useState, useEffect, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -92,7 +92,7 @@ function TransactionDetailContent() {
 
   if (isLoading) return (
     <div className="min-h-[60vh] flex items-center justify-center">
-      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <Loader2 className="h-8 w-8 animate-spin text-[#c9a84c]" />
     </div>
   )
 
@@ -111,7 +111,7 @@ function TransactionDetailContent() {
     if (["accept", "completed", "success"].includes(s))
       return {
         icon: <CheckCircle2 className="h-5 w-5 text-emerald-500" />,
-        color: "text-emerald-600 dark:text-emerald-400",
+        color: "text-[#27ae60]",
         bg: "bg-emerald-500/10 border-emerald-500/20",
         label: "Accepté",
         message: "Transaction effectuée avec succès",
@@ -126,8 +126,8 @@ function TransactionDetailContent() {
       }
     return {
       icon: <Info className="h-5 w-5 text-primary" />,
-      color: "text-primary",
-      bg: "bg-primary/10 border-primary/20",
+      color: "text-[#c9a84c]",
+      bg: "bg-[rgba(201,168,76,0.10)] border-primary/20",
       label: "En attente",
       message: "Transaction en cours de traitement",
     }
@@ -239,8 +239,8 @@ function TransactionDetailContent() {
           <div className="flex items-center gap-3 py-3 border-b border-border/50">
             <div className={`flex h-9 w-9 items-center justify-center rounded-lg flex-shrink-0 ${
               isDeposit
-                ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                : "bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                ? "bg-[rgba(39,174,96,0.10)] text-[#27ae60]"
+                : "bg-[rgba(201,168,76,0.10)] text-[#c9a84c]"
             }`}>
               {isDeposit
                 ? <ArrowDownToLine className="w-4 h-4" />
@@ -382,7 +382,7 @@ export default function TransactionDetailPage() {
     <Suspense
       fallback={
         <div className="min-h-[60vh] flex items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <Loader2 className="h-8 w-8 animate-spin text-[#c9a84c]" />
         </div>
       }
     >

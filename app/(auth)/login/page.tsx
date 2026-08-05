@@ -1,5 +1,4 @@
-"use client"
-
+﻿"use client"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
@@ -9,71 +8,59 @@ import Link from "next/link"
 import { useAuth } from "@/lib/auth-context"
 import { authApi } from "@/lib/api-client"
 import { toast } from "react-hot-toast"
-import { Loader2, Eye, EyeOff, Mail, Lock, ArrowLeft, ArrowRight, Download } from "lucide-react"
+import { Loader2, Eye, EyeOff, Mail, Lock, ArrowRight, ArrowLeft, Download, ShieldCheck } from "lucide-react"
 import { setupNotifications } from "@/lib/fcm-helper"
 import { getBrandConfig } from "@/lib/brand-config"
 
-/* ── schemas ── */
 const loginSchema = z.object({
   email_or_phone: z.string().min(1, "Email ou téléphone requis"),
   password: z.string().min(6, "Minimum 6 caractères"),
 })
 type LoginFormData = z.infer<typeof loginSchema>
-
-const forgotEmailSchema    = z.object({ email: z.string().email("Email invalide") })
-const forgotOtpSchema      = z.object({ otp: z.string().min(4, "Code invalide") })
+const forgotEmailSchema = z.object({ email: z.string().email("Email invalide") })
+const forgotOtpSchema = z.object({ otp: z.string().min(4, "Code invalide") })
 const forgotPasswordSchema = z.object({
-  new_password:         z.string().min(6).regex(/[A-Z]/).regex(/[a-z]/).regex(/[0-9]/),
+  new_password: z.string().min(6).regex(/[A-Z]/).regex(/[a-z]/).regex(/[0-9]/),
   confirm_new_password: z.string(),
-}).refine(d => d.new_password === d.confirm_new_password, {
-  message: "Les mots de passe ne correspondent pas",
-  path: ["confirm_new_password"],
-})
-type ForgotEmailFormData    = z.infer<typeof forgotEmailSchema>
-type ForgotOtpFormData      = z.infer<typeof forgotOtpSchema>
+}).refine(d => d.new_password === d.confirm_new_password, { message: "Les mots de passe ne correspondent pas", path: ["confirm_new_password"] })
+type ForgotEmailFormData = z.infer<typeof forgotEmailSchema>
+type ForgotOtpFormData = z.infer<typeof forgotOtpSchema>
 type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>
 
-/* ── shared primitives ── */
-function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
+const inputStyle = (focused: boolean) => ({
+  width: "100%", height: "44px", borderRadius: "8px", padding: "0 0.875rem",
+  border: `1.5px solid ${focused ? "var(--accent)" : "var(--border)"}`,
+  background: focused ? "var(--card)" : "var(--input)", color: "var(--foreground)",
+  fontSize: "0.875rem", fontWeight: 500, outline: "none",
+  boxShadow: focused ? "0 0 0 3px rgba(201,168,76,0.12)" : "none",
+  transition: "all 0.15s",
+})
+
+function CGInput({ icon, right, focus, setFocus, ...props }: any) {
   return (
-    <div className="space-y-1.5">
-      <label className="block text-[13px] font-medium text-foreground/80">{label}</label>
-      {children}
-      {error && <p className="text-[11px] text-red-500 flex items-center gap-1"><span className="inline-block h-1 w-1 rounded-full bg-red-500 flex-shrink-0" />{error}</p>}
+    <div style={{ position: "relative" }}>
+      {icon && <span style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "var(--muted-foreground)", opacity: 0.55, pointerEvents: "none" }}>{icon}</span>}
+      <input {...props} style={{ ...inputStyle(focus), paddingLeft: icon ? "38px" : "0.875rem", paddingRight: right ? "40px" : "0.875rem" }}
+        onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} />
+      {right && <span style={{ position: "absolute", right: "8px", top: "50%", transform: "translateY(-50%)" }}>{right}</span>}
     </div>
   )
 }
 
-function Input({ icon, rightSlot, className = "", ...props }: React.InputHTMLAttributes<HTMLInputElement> & { icon?: React.ReactNode; rightSlot?: React.ReactNode }) {
+function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
   return (
-    <div className="relative">
-      {icon && <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/60 pointer-events-none">{icon}</span>}
-      <input
-        {...props}
-        className={`w-full h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-sm text-foreground placeholder:text-muted-foreground/50 outline-none transition-all focus:border-primary focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-primary/10 ${icon ? "pl-10" : "pl-3.5"} ${rightSlot ? "pr-11" : "pr-3.5"} ${className}`}
-      />
-      {rightSlot && <span className="absolute right-2 top-1/2 -translate-y-1/2">{rightSlot}</span>}
+    <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+      <label style={{ fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", color: "var(--muted-foreground)" }}>{label}</label>
+      {children}
+      {error && <p style={{ fontSize: "0.7rem", color: "#c0392b", display: "flex", alignItems: "center", gap: "5px" }}><span style={{ height: "4px", width: "4px", borderRadius: "9999px", background: "#c0392b", flexShrink: 0, display: "inline-block" }} />{error}</p>}
     </div>
   )
 }
 
 function SubmitBtn({ loading, children }: { loading: boolean; children: React.ReactNode }) {
   return (
-    <button
-      type="submit"
-      disabled={loading}
-      className="w-full h-12 rounded-xl font-semibold text-sm text-white flex items-center justify-center gap-2 transition-all disabled:opacity-55 active:scale-[0.98] shadow-md shadow-primary/20"
-      style={{ background: "linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 55%, var(--gradient-end) 100%)" }}
-    >
-      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : children}
-    </button>
-  )
-}
-
-function BackBtn({ onClick, label = "Retour" }: { onClick: () => void; label?: string }) {
-  return (
-    <button type="button" onClick={onClick} className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 text-sm text-muted-foreground font-medium flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-      <ArrowLeft className="w-3.5 h-3.5" />{label}
+    <button type="submit" disabled={loading} className="btn-gold w-full" style={{ height: "46px", opacity: loading ? 0.65 : 1 }}>
+      {loading ? <Loader2 style={{ width: "16px", height: "16px", animation: "spin 1s linear infinite" }} /> : children}
     </button>
   )
 }
@@ -82,26 +69,26 @@ export default function LoginPage() {
   const brand = getBrandConfig()
   const router = useRouter()
   const { login } = useAuth()
-
-  const [isLoading,     setIsLoading]     = useState(false)
-  const [showPass,      setShowPass]      = useState(false)
-  const [rememberMe,    setRememberMe]    = useState(false)
-  const [isForgot,      setIsForgot]      = useState(false)
-  const [forgotStep,    setForgotStep]    = useState(1)
-  const [forgotEmail,   setForgotEmail]   = useState("")
-  const [forgotOtp,     setForgotOtp]     = useState("")
+  const [isLoading, setIsLoading] = useState(false)
+  const [showPass, setShowPass] = useState(false)
+  const [rememberMe, setRememberMe] = useState(false)
+  const [isForgot, setIsForgot] = useState(false)
+  const [forgotStep, setForgotStep] = useState(1)
+  const [forgotEmail, setForgotEmail] = useState("")
+  const [forgotOtp, setForgotOtp] = useState("")
   const [forgotLoading, setForgotLoading] = useState(false)
-  const [showNewPass,   setShowNewPass]   = useState(false)
-  const [showConfPass,  setShowConfPass]  = useState(false)
+  const [showNewPass, setShowNewPass] = useState(false)
+  const [showConfPass, setShowConfPass] = useState(false)
+  const [f1, setF1] = useState(false); const [f2, setF2] = useState(false)
+  const [f3, setF3] = useState(false); const [f4, setF4] = useState(false); const [f5, setF5] = useState(false)
 
-  const mainForm     = useForm<LoginFormData>({ resolver: zodResolver(loginSchema) })
-  const emailForm    = useForm<ForgotEmailFormData>({ resolver: zodResolver(forgotEmailSchema) })
-  const otpForm      = useForm<ForgotOtpFormData>({ resolver: zodResolver(forgotOtpSchema) })
-  const passForm     = useForm<ForgotPasswordFormData>({ resolver: zodResolver(forgotPasswordSchema) })
+  const mainForm = useForm<LoginFormData>({ resolver: zodResolver(loginSchema) })
+  const emailForm = useForm<ForgotEmailFormData>({ resolver: zodResolver(forgotEmailSchema) })
+  const otpForm = useForm<ForgotOtpFormData>({ resolver: zodResolver(forgotOtpSchema) })
+  const passForm = useForm<ForgotPasswordFormData>({ resolver: zodResolver(forgotPasswordSchema) })
 
   useEffect(() => {
-    const e = localStorage.getItem("remembered_email")
-    const p = localStorage.getItem("remembered_password")
+    const e = localStorage.getItem("remembered_email"); const p = localStorage.getItem("remembered_password")
     if (e && p) { mainForm.setValue("email_or_phone", e); mainForm.setValue("password", p); setRememberMe(true) }
   }, [])
 
@@ -114,200 +101,137 @@ export default function LoginPage() {
       login(res.access, res.refresh, res.data)
       toast.success("Connexion réussie!")
       try { if (res.data?.id) { await new Promise(r => setTimeout(r, 100)); await setupNotifications(res.data.id) } } catch {}
-      await new Promise(r => setTimeout(r, 300))
-      router.push("/dashboard")
-    } catch {}
-    finally { setIsLoading(false) }
+      await new Promise(r => setTimeout(r, 300)); router.push("/dashboard")
+    } catch {} finally { setIsLoading(false) }
   }
 
   const onForgotEmail = async (d: ForgotEmailFormData) => {
     setForgotLoading(true)
     try { await authApi.sendOtp(d.email); setForgotEmail(d.email); toast.success("Code envoyé"); setForgotStep(2) }
-    catch {}
-    finally { setForgotLoading(false) }
+    catch {} finally { setForgotLoading(false) }
   }
-
   const onForgotOtp = (d: ForgotOtpFormData) => { setForgotOtp(d.otp); setForgotStep(3) }
-
   const onForgotPass = async (d: ForgotPasswordFormData) => {
     setForgotLoading(true)
-    try {
-      await authApi.resetPassword({ otp: forgotOtp, new_password: d.new_password, confirm_new_password: d.confirm_new_password })
-      toast.success("Mot de passe réinitialisé!")
-      resetForgot()
-    } catch {}
-    finally { setForgotLoading(false) }
+    try { await authApi.resetPassword({ otp: forgotOtp, new_password: d.new_password, confirm_new_password: d.confirm_new_password }); toast.success("Mot de passe réinitialisé!"); resetForgot() }
+    catch {} finally { setForgotLoading(false) }
   }
-
   const resetForgot = () => { setIsForgot(false); setForgotStep(1); setForgotEmail(""); setForgotOtp(""); emailForm.reset(); otpForm.reset(); passForm.reset() }
 
-  /* ── heading per state ── */
-  const heading = isForgot
-    ? [, "Mot de passe oublié", "Vérification", "Nouveau mot de passe"][forgotStep] as string
-    : "Connexion"
-  const sub = isForgot
-    ? ["", "Entrez votre email pour recevoir un code", "Saisissez le code reçu par email", "Créez un nouveau mot de passe sécurisé"][forgotStep]
-    : "Accédez à votre espace de transactions"
-
   return (
-    <div className="space-y-4">
-
-      {/* ── APK strip ── */}
-      <a href={brand.apkUrl} download={brand.apkFileName}
-        className="flex items-center gap-3 px-4 py-3 rounded-2xl surface-hero group hover:opacity-90 transition-opacity"
-      >
-        <div className="h-9 w-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center flex-shrink-0">
-          <Download className="w-4 h-4 text-white" />
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      {/* APK strip */}
+      <a href={brand.apkUrl} download={brand.apkFileName} className="surface-hero rounded-2xl group" style={{ display: "flex", alignItems: "center", gap: "12px", padding: "12px 16px", textDecoration: "none" }}>
+        <div style={{ height: "36px", width: "36px", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, background: "rgba(255,255,255,0.10)", border: "1px solid rgba(255,255,255,0.18)" }}>
+          <Download style={{ width: "15px", height: "15px", color: "white" }} />
         </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-white">Télécharger l'app Android</p>
-          <p className="text-[11px] text-white/55 mt-0.5">APK officiel · {brand.name}</p>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p style={{ fontSize: "0.85rem", fontWeight: 700, color: "white" }}>Télécharger l'app Android</p>
+          <p style={{ fontSize: "0.7rem", color: "rgba(255,255,255,0.45)", marginTop: "2px" }}>APK officiel · {brand.name}</p>
         </div>
-        <ArrowRight className="w-4 h-4 text-white/50 group-hover:text-white/80 transition-colors flex-shrink-0" />
+        <ArrowRight style={{ width: "15px", height: "15px", color: "rgba(201,168,76,0.80)", flexShrink: 0 }} />
       </a>
 
-      {/* ── Card ── */}
-      <div className="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-horizon ring-1 ring-slate-200/80 dark:ring-slate-800">
+      {/* Card */}
+      <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: "16px", overflow: "hidden", boxShadow: "0 4px 20px rgba(0,0,0,0.06)" }}>
+        {/* Gold top bar */}
+        <div style={{ height: "3px", background: "linear-gradient(90deg,#1a1a2e,#c9a84c,#f0d080)" }} />
 
-        {/* top gradient line */}
-        <div className="h-[3px]" style={{ background: "linear-gradient(90deg, var(--gradient-start), var(--gradient-end))" }} />
-
-        <div className="px-6 py-7">
-
-          {/* heading */}
-          <div className="mb-6">
-            {!isForgot ? (
-              <>
-                <h2 className="text-xl font-bold tracking-tight text-foreground">Bon retour 👋</h2>
-                <p className="text-[13px] text-muted-foreground mt-1">
-                  Connectez-vous pour accéder à vos dépôts, retraits et coupons.
-                </p>
-              </>
-            ) : (
-              <>
-                <h2 className="text-xl font-bold tracking-tight text-foreground">{heading}</h2>
-                <p className="text-[13px] text-muted-foreground mt-1">{sub}</p>
-              </>
-            )}
-          </div>
-
-          {/* ── Main login form ── */}
+        <div style={{ padding: "1.5rem 1.5rem 1.25rem" }}>
           {!isForgot ? (
-            <form onSubmit={mainForm.handleSubmit(onLogin)} className="space-y-4">
-              <Field label="Email ou Téléphone" error={mainForm.formState.errors.email_or_phone?.message}>
-                <Input
-                  type="text"
-                  placeholder="votre@email.com ou +229…"
-                  icon={<Mail className="w-4 h-4" />}
-                  disabled={isLoading}
-                  {...mainForm.register("email_or_phone")}
-                />
-              </Field>
-
-              <Field label="Mot de passe" error={mainForm.formState.errors.password?.message}>
-                <Input
-                  type={showPass ? "text" : "password"}
-                  placeholder="••••••••"
-                  icon={<Lock className="w-4 h-4" />}
-                  rightSlot={
-                    <button type="button" onClick={() => setShowPass(!showPass)} disabled={isLoading} className="p-1 text-muted-foreground/60 hover:text-foreground transition-colors">
-                      {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  }
-                  disabled={isLoading}
-                  {...mainForm.register("password")}
-                />
-              </Field>
-
-              <div className="flex items-center justify-between pt-0.5">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
-                  <div className="relative h-4 w-4 flex-shrink-0">
-                    <input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)} disabled={isLoading} className="peer sr-only" />
-                    <div className="h-4 w-4 rounded border-2 border-slate-300 dark:border-slate-600 peer-checked:border-primary peer-checked:bg-primary transition-all flex items-center justify-center">
-                      <svg className="w-2.5 h-2.5 text-white opacity-0 peer-checked:opacity-100 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+            <>
+              <h2 style={{ fontSize: "1.3rem", fontWeight: 800, letterSpacing: "-0.03em", marginBottom: "4px" }}>Bon retour 👋</h2>
+              <p style={{ fontSize: "0.8rem", color: "var(--muted-foreground)", marginBottom: "1.5rem" }}>Connectez-vous pour accéder à vos dépôts, retraits et coupons.</p>
+              <form onSubmit={mainForm.handleSubmit(onLogin)} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                <Field label="Email ou Téléphone" error={mainForm.formState.errors.email_or_phone?.message}>
+                  <CGInput type="text" placeholder="votre@email.com ou +229…" icon={<Mail style={{ width: "15px", height: "15px" }} />} focus={f1} setFocus={setF1} disabled={isLoading} {...mainForm.register("email_or_phone")} />
+                </Field>
+                <Field label="Mot de passe" error={mainForm.formState.errors.password?.message}>
+                  <CGInput type={showPass ? "text" : "password"} placeholder="••••••••" icon={<Lock style={{ width: "15px", height: "15px" }} />} focus={f2} setFocus={setF2} disabled={isLoading}
+                    right={<button type="button" onClick={() => setShowPass(!showPass)} style={{ padding: "4px", color: "var(--muted-foreground)", background: "none", border: "none", cursor: "pointer" }}>{showPass ? <EyeOff style={{ width: "15px", height: "15px" }} /> : <Eye style={{ width: "15px", height: "15px" }} />}</button>}
+                    {...mainForm.register("password")} />
+                </Field>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", userSelect: "none" }}>
+                    <div style={{ height: "16px", width: "16px", borderRadius: "4px", border: `2px solid ${rememberMe ? "var(--accent)" : "var(--border)"}`, background: rememberMe ? "var(--accent)" : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "all 0.15s" }}
+                      onClick={() => setRememberMe(!rememberMe)}>
+                      {rememberMe && <svg style={{ width: "10px", height: "10px" }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>}
                     </div>
+                    <span style={{ fontSize: "0.78rem", color: "var(--muted-foreground)" }}>Se souvenir</span>
+                  </label>
+                  <button type="button" onClick={() => setIsForgot(true)} disabled={isLoading} style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--accent)", background: "none", border: "none", cursor: "pointer" }}>
+                    Mot de passe oublié?
+                  </button>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "10px", paddingTop: "4px" }}>
+                  <SubmitBtn loading={isLoading}>Accéder à mon espace <ArrowRight style={{ width: "15px", height: "15px" }} /></SubmitBtn>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "5px", fontSize: "0.68rem", color: "var(--muted-foreground)" }}>
+                    <ShieldCheck style={{ width: "12px", height: "12px", color: "#27ae60" }} />
+                    <span>Connexion chiffrée SSL</span>
                   </div>
-                  <span className="text-[13px] text-muted-foreground">Se souvenir</span>
-                </label>
-                <button type="button" onClick={() => setIsForgot(true)} disabled={isLoading} className="text-[13px] font-medium text-primary hover:text-primary/80 transition-colors">
-                  Mot de passe oublié?
-                </button>
-              </div>
-
-              <div className="pt-1 space-y-2.5">
-                <SubmitBtn loading={isLoading}>Accéder à mon espace <ArrowRight className="w-4 h-4" /></SubmitBtn>
-                <p className="text-center text-[11px] text-muted-foreground/60">
-                  🔒 Connexion chiffrée SSL · Vos données sont protégées
-                </p>
-              </div>
-            </form>
-
+                </div>
+              </form>
+            </>
           ) : forgotStep === 1 ? (
-            /* ── step 1: email ── */
-            <form onSubmit={emailForm.handleSubmit(onForgotEmail)} className="space-y-4">
-              <Field label="Adresse email" error={emailForm.formState.errors.email?.message}>
-                <Input type="email" placeholder="votre@email.com" icon={<Mail className="w-4 h-4" />} disabled={forgotLoading} {...emailForm.register("email")} />
-              </Field>
-              <SubmitBtn loading={forgotLoading}>Envoyer le code <ArrowRight className="w-4 h-4" /></SubmitBtn>
-              <BackBtn onClick={resetForgot} label="Retour à la connexion" />
-            </form>
-
+            <>
+              <button onClick={resetForgot} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.78rem", fontWeight: 700, color: "var(--accent)", background: "none", border: "none", cursor: "pointer", marginBottom: "1rem" }}>
+                <ArrowLeft style={{ width: "14px", height: "14px" }} />Retour à la connexion
+              </button>
+              <h2 style={{ fontSize: "1.3rem", fontWeight: 800, letterSpacing: "-0.03em", marginBottom: "4px" }}>Mot de passe oublié</h2>
+              <p style={{ fontSize: "0.8rem", color: "var(--muted-foreground)", marginBottom: "1.5rem" }}>Entrez votre email pour recevoir un code.</p>
+              <form onSubmit={emailForm.handleSubmit(onForgotEmail)} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                <Field label="Adresse email" error={emailForm.formState.errors.email?.message}>
+                  <CGInput type="email" placeholder="votre@email.com" icon={<Mail style={{ width: "15px", height: "15px" }} />} focus={f3} setFocus={setF3} disabled={forgotLoading} {...emailForm.register("email")} />
+                </Field>
+                <SubmitBtn loading={forgotLoading}>Envoyer le code <ArrowRight style={{ width: "15px", height: "15px" }} /></SubmitBtn>
+              </form>
+            </>
           ) : forgotStep === 2 ? (
-            /* ── step 2: otp ── */
-            <form onSubmit={otpForm.handleSubmit(onForgotOtp)} className="space-y-4">
-              <div className="rounded-xl bg-primary/5 border border-primary/15 px-4 py-3 text-center text-[13px] text-muted-foreground">
-                Code envoyé à <span className="font-semibold text-foreground">{forgotEmail}</span>
-              </div>
-              <Field label="Code de vérification" error={otpForm.formState.errors.otp?.message}>
-                <input
-                  type="text"
-                  placeholder="· · · · · ·"
-                  {...otpForm.register("otp")}
-                  disabled={forgotLoading}
-                  className="w-full h-14 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-center font-mono text-2xl tracking-[0.6em] text-foreground placeholder:text-muted-foreground/40 outline-none transition-all focus:border-primary focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-primary/10 placeholder:tracking-normal"
-                />
-              </Field>
-              <SubmitBtn loading={forgotLoading}>Vérifier <ArrowRight className="w-4 h-4" /></SubmitBtn>
-              <BackBtn onClick={() => setForgotStep(1)} />
-            </form>
-
+            <>
+              <button onClick={() => setForgotStep(1)} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.78rem", fontWeight: 700, color: "var(--accent)", background: "none", border: "none", cursor: "pointer", marginBottom: "1rem" }}>
+                <ArrowLeft style={{ width: "14px", height: "14px" }} />Retour
+              </button>
+              <h2 style={{ fontSize: "1.3rem", fontWeight: 800, letterSpacing: "-0.03em", marginBottom: "4px" }}>Vérification</h2>
+              <p style={{ fontSize: "0.8rem", color: "var(--muted-foreground)", marginBottom: "1.5rem" }}>Code envoyé à <strong style={{ color: "var(--foreground)" }}>{forgotEmail}</strong></p>
+              <form onSubmit={otpForm.handleSubmit(onForgotOtp)} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                <Field label="Code de vérification" error={otpForm.formState.errors.otp?.message}>
+                  <input type="text" {...otpForm.register("otp")} disabled={forgotLoading} placeholder="· · · · · ·"
+                    style={{ width: "100%", height: "52px", borderRadius: "8px", border: "1.5px solid var(--border)", background: "var(--input)", color: "var(--foreground)", fontSize: "1.5rem", fontFamily: "monospace", fontWeight: 700, letterSpacing: "0.5em", textAlign: "center", outline: "none" }}
+                    onFocus={e => { e.currentTarget.style.borderColor = "var(--accent)"; e.currentTarget.style.boxShadow = "0 0 0 3px rgba(201,168,76,0.12)" }}
+                    onBlur={e => { e.currentTarget.style.borderColor = "var(--border)"; e.currentTarget.style.boxShadow = "none" }} />
+                </Field>
+                <SubmitBtn loading={forgotLoading}>Vérifier <ArrowRight style={{ width: "15px", height: "15px" }} /></SubmitBtn>
+              </form>
+            </>
           ) : (
-            /* ── step 3: new password ── */
-            <form onSubmit={passForm.handleSubmit(onForgotPass)} className="space-y-4">
-              <Field label="Nouveau mot de passe" error={passForm.formState.errors.new_password?.message}>
-                <Input
-                  type={showNewPass ? "text" : "password"}
-                  placeholder="••••••••"
-                  icon={<Lock className="w-4 h-4" />}
-                  rightSlot={<button type="button" onClick={() => setShowNewPass(!showNewPass)} className="p-1 text-muted-foreground/60 hover:text-foreground transition-colors">{showNewPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>}
-                  disabled={forgotLoading}
-                  {...passForm.register("new_password")}
-                />
-              </Field>
-              <Field label="Confirmer" error={passForm.formState.errors.confirm_new_password?.message}>
-                <Input
-                  type={showConfPass ? "text" : "password"}
-                  placeholder="••••••••"
-                  icon={<Lock className="w-4 h-4" />}
-                  rightSlot={<button type="button" onClick={() => setShowConfPass(!showConfPass)} className="p-1 text-muted-foreground/60 hover:text-foreground transition-colors">{showConfPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>}
-                  disabled={forgotLoading}
-                  {...passForm.register("confirm_new_password")}
-                />
-              </Field>
-              <SubmitBtn loading={forgotLoading}>Réinitialiser</SubmitBtn>
-              <BackBtn onClick={() => setForgotStep(2)} />
-            </form>
+            <>
+              <button onClick={() => setForgotStep(2)} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.78rem", fontWeight: 700, color: "var(--accent)", background: "none", border: "none", cursor: "pointer", marginBottom: "1rem" }}>
+                <ArrowLeft style={{ width: "14px", height: "14px" }} />Retour
+              </button>
+              <h2 style={{ fontSize: "1.3rem", fontWeight: 800, letterSpacing: "-0.03em", marginBottom: "4px" }}>Nouveau mot de passe</h2>
+              <p style={{ fontSize: "0.8rem", color: "var(--muted-foreground)", marginBottom: "1.5rem" }}>Créez un nouveau mot de passe sécurisé.</p>
+              <form onSubmit={passForm.handleSubmit(onForgotPass)} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                <Field label="Nouveau mot de passe" error={passForm.formState.errors.new_password?.message}>
+                  <CGInput type={showNewPass ? "text" : "password"} placeholder="••••••••" icon={<Lock style={{ width: "15px", height: "15px" }} />} focus={f4} setFocus={setF4} disabled={forgotLoading}
+                    right={<button type="button" onClick={() => setShowNewPass(!showNewPass)} style={{ padding: "4px", color: "var(--muted-foreground)", background: "none", border: "none", cursor: "pointer" }}>{showNewPass ? <EyeOff style={{ width: "15px", height: "15px" }} /> : <Eye style={{ width: "15px", height: "15px" }} />}</button>}
+                    {...passForm.register("new_password")} />
+                </Field>
+                <Field label="Confirmer" error={passForm.formState.errors.confirm_new_password?.message}>
+                  <CGInput type={showConfPass ? "text" : "password"} placeholder="••••••••" icon={<Lock style={{ width: "15px", height: "15px" }} />} focus={f5} setFocus={setF5} disabled={forgotLoading}
+                    right={<button type="button" onClick={() => setShowConfPass(!showConfPass)} style={{ padding: "4px", color: "var(--muted-foreground)", background: "none", border: "none", cursor: "pointer" }}>{showConfPass ? <EyeOff style={{ width: "15px", height: "15px" }} /> : <Eye style={{ width: "15px", height: "15px" }} />}</button>}
+                    {...passForm.register("confirm_new_password")} />
+                </Field>
+                <SubmitBtn loading={forgotLoading}>Réinitialiser</SubmitBtn>
+              </form>
+            </>
           )}
         </div>
 
-        {/* footer */}
         {!isForgot && (
-          <div className="border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/30 px-6 py-4 text-center">
-            <p className="text-[13px] text-muted-foreground">
+          <div style={{ padding: "0.875rem 1.5rem", borderTop: "1px solid var(--border)", background: "var(--muted)", textAlign: "center" }}>
+            <p style={{ fontSize: "0.8rem", color: "var(--muted-foreground)" }}>
               Pas encore de compte?{" "}
-              <Link href="/signup" className="font-semibold text-primary hover:text-primary/80 transition-colors">
-                Créer un compte
-              </Link>
+              <Link href="/signup" style={{ fontWeight: 700, color: "var(--accent)", textDecoration: "none" }}>Créer un compte</Link>
             </p>
           </div>
         )}

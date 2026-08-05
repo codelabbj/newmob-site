@@ -4,13 +4,13 @@ importScripts('https://www.gstatic.com/firebasejs/11.0.0/firebase-messaging-comp
 
 // Firebase configuration - REPLACE WITH YOUR CONFIG
 const firebaseConfig = {
-  apiKey: "AIzaSyAXiRXibyXK2IbSNUlb0GAGrRUDgsd5h6Q",
-  authDomain: "micash-890bd.firebaseapp.com",
-  projectId: "micash-890bd",
-  storageBucket: "micash-890bd.firebasestorage.app",
-  messagingSenderId: "21928347232",
-  appId: "1:21928347232:web:8a0dfee805587e3024a505",
-  measurementId: "G-Q1Y9042CZY"
+  apiKey: "AIzaSyBUuHue8zkmkfPPN4139ELieWylWbMAu5Q",
+  authDomain: "new-mob2-proj.firebaseapp.com",
+  projectId: "new-mob2-proj",
+  storageBucket: "new-mob2-proj.firebasestorage.app",
+  messagingSenderId: "681932833600",
+  appId: "1:681932833600:web:483b2768d0da28a75830a5",
+  measurementId: "G-6BGGH2NL3G"
 };
 // apiKey: "AIzaSyAXiRXibyXK2IbSNUlb0GAGrRUDgsd5h6Q",
 //   authDomain: "micash-890bd.firebaseapp.com",
