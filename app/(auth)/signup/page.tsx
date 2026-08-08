@@ -10,6 +10,7 @@ import { authApi } from "@/lib/api-client"
 import toast from "react-hot-toast"
 import { Loader2, Eye, EyeOff, User, Mail, Phone, Lock, Check, CheckCircle2, ArrowRight, ArrowLeft, Download } from "lucide-react"
 import { getBrandConfig } from "@/lib/brand-config"
+import { GoogleButton } from "@/components/google-button"
 
 const s1Schema = z.object({ first_name: z.string().min(1,"Requis"), last_name: z.string().min(1,"Requis"), email: z.string().email("Email invalide"), phone: z.string().min(8,"Invalide") })
 const s2Schema = z.object({ password: z.string().min(6).regex(/[A-Z]/).regex(/[a-z]/).regex(/[0-9]/), confirm_password: z.string(), referral_code: z.string().optional() }).refine(d=>d.password===d.confirm_password,{message:"Ne correspondent pas",path:["confirm_password"]})
@@ -74,6 +75,7 @@ export default function SignupPage() {
               <Field label="Email" error={f1.formState.errors.email?.message}><CGInput type="email" placeholder="votre@email.com" icon={<Mail style={{width:"14px",height:"14px"}}/>} {...f1.register("email")}/></Field>
               <Field label="Téléphone" error={f1.formState.errors.phone?.message}><CGInput type="tel" placeholder="+229..." icon={<Phone style={{width:"14px",height:"14px"}}/>} {...f1.register("phone")}/></Field>
               <button type="submit" className="btn-gold w-full" style={{height:"46px",marginTop:"4px"}}>Continuer <ArrowRight style={{width:"15px",height:"15px"}}/></button>
+              <GoogleButton mode="register" />
             </form>
           </>}
 

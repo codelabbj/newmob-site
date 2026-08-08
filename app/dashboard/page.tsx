@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import {
   ArrowDownToLine, ArrowUpFromLine, Bell, ChevronRight,
   Gift, Send, Clock, CheckCircle2, XCircle, AlertCircle,
-  Bitcoin, Ticket, Wallet,
+  Bitcoin, Ticket, Wallet, Download,
 } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
@@ -168,6 +168,19 @@ export default function DashboardPage() {
           <ChevronRight style={{ width: "14px", height: "14px", color: "var(--muted-foreground)" }} />
         </Link>
       </div>
+
+      {/* DOWNLOAD APP BANNER */}
+      <a href={brand.apkUrl} download={brand.apkFileName} className="surface-hero rounded-2xl"
+        style={{ display: "flex", alignItems: "center", gap: "14px", padding: "14px 16px", textDecoration: "none", marginBottom: "1.5rem" }}>
+        <div style={{ height: "42px", width: "42px", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, background: "rgba(255,255,255,0.10)", border: "1px solid rgba(255,255,255,0.18)" }}>
+          <Download style={{ width: "18px", height: "18px", color: "white" }} />
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p style={{ fontSize: "0.875rem", fontWeight: 700, color: "white" }}>Télécharger l'app Android</p>
+          <p style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.50)", marginTop: "2px" }}>APK officiel · {brand.name} · Gratuit</p>
+        </div>
+        <ChevronRight style={{ width: "16px", height: "16px", color: "rgba(201,168,76,0.80)", flexShrink: 0 }} />
+      </a>
 
       {/* TRANSACTIONS */}
       <div>

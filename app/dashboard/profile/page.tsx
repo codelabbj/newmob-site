@@ -2,10 +2,11 @@
 import { useState } from "react"
 import { useAuth } from "@/lib/auth-context"
 import { useRouter } from "next/navigation"
-import { Copy, Check, LogOut, Eye, EyeOff, ArrowLeft } from "lucide-react"
+import { Copy, Check, LogOut, Eye, EyeOff, ArrowLeft, Download } from "lucide-react"
 import toast from "react-hot-toast"
 import { authApi } from "@/lib/api-client"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { getBrandConfig } from "@/lib/brand-config"
 
 function CGInput({value,onChange,type="text",placeholder="",right}:{value:string;onChange:(v:string)=>void;type?:string;placeholder?:string;right?:React.ReactNode}) {
   const [f,setF]=useState(false)
@@ -23,6 +24,7 @@ function Section({title,children}:{title:string;children:React.ReactNode}) {
 
 export default function ProfilePage() {
   const { user, logout } = useAuth(); const router = useRouter()
+  const brand = getBrandConfig()
   const [fn,setFn]=useState(user?.first_name||""); const [ln,setLn]=useState(user?.last_name||"")
   const [em,setEm]=useState(user?.email||""); const [ph,setPh]=useState(user?.phone||"")
   const [saving,setSaving]=useState(false); const [copied,setCopied]=useState(false)
@@ -96,10 +98,22 @@ export default function ProfilePage() {
           </div>
         </Section>
 
+        {/* Download app */}
+        <a href={brand.apkUrl} download={brand.apkFileName} className="surface-hero rounded-2xl"
+          style={{display:"flex",alignItems:"center",gap:"14px",padding:"14px 16px",textDecoration:"none"}}>
+          <div style={{height:"42px",width:"42px",borderRadius:"12px",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,background:"rgba(255,255,255,0.10)",border:"1px solid rgba(255,255,255,0.18)"}}>
+            <Download style={{width:"18px",height:"18px",color:"white"}}/>
+          </div>
+          <div style={{flex:1,minWidth:0}}>
+            <p style={{fontSize:"0.875rem",fontWeight:700,color:"white"}}>Télécharger l'app Android</p>
+            <p style={{fontSize:"0.72rem",color:"rgba(255,255,255,0.50)",marginTop:"2px"}}>APK officiel · {brand.name} · Gratuit</p>
+          </div>
+          <svg style={{width:"16px",height:"16px",flexShrink:0}} fill="none" viewBox="0 0 24 24" stroke="rgba(201,168,76,0.80)" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </a>
+
         <button onClick={handleLogout} style={{width:"100%",height:"48px",borderRadius:"12px",display:"flex",alignItems:"center",justifyContent:"center",gap:"10px",fontWeight:700,fontSize:"0.875rem",cursor:"pointer",border:"1.5px solid rgba(192,57,43,0.28)",background:"rgba(192,57,43,0.06)",color:"#c0392b"}}>
           <LogOut style={{width:"16px",height:"16px"}}/>Déconnexion
-        </button>
-      </div>
+        </button>      </div>
     </div>
   )
 }

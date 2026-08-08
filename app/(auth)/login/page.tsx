@@ -11,6 +11,7 @@ import { toast } from "react-hot-toast"
 import { Loader2, Eye, EyeOff, Mail, Lock, ArrowRight, ArrowLeft, Download, ShieldCheck } from "lucide-react"
 import { setupNotifications } from "@/lib/fcm-helper"
 import { getBrandConfig } from "@/lib/brand-config"
+import { GoogleButton } from "@/components/google-button"
 
 const loginSchema = z.object({
   email_or_phone: z.string().min(1, "Email ou téléphone requis"),
@@ -170,6 +171,7 @@ export default function LoginPage() {
                     <span>Connexion chiffrée SSL</span>
                   </div>
                 </div>
+                <GoogleButton mode="login" />
               </form>
             </>
           ) : forgotStep === 1 ? (
