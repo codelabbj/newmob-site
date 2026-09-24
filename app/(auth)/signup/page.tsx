@@ -46,27 +46,29 @@ export default function SignupPage() {
         <ArrowRight style={{width:"15px",height:"15px",color:"rgba(201,168,76,0.80)",flexShrink:0}}/>
       </a>
 
-      <div style={{background:"var(--card)",border:"1px solid var(--border)",borderRadius:"16px",overflow:"hidden",boxShadow:"0 4px 20px rgba(0,0,0,0.06)"}}>
-        <div style={{height:"3px",background:"linear-gradient(90deg,#1a1a2e,#c9a84c,#f0d080)"}}/>
+      <div style={{background:"var(--card)",border:"1px solid var(--border)",borderRadius:"12px",overflow:"hidden",boxShadow:"0 8px 25px rgba(0,0,0,0.08)"}}>
+        <div style={{height:"2px",background:"linear-gradient(90deg,#1a1a2e,#c9a84c,#f0d080)"}}/>
 
-        {step<3&&<div style={{padding:"1.25rem 1.5rem 0"}}>
-          <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
+        {step<3&&<div style={{padding:"1.5rem 2rem 0"}}>
+          <div style={{display:"flex",alignItems:"center",gap:"12px",marginBottom:"1.5rem"}}>
             {[{n:1,l:"Informations"},{n:2,l:"Sécurité"}].map((s,i)=>(
               <div key={s.n} style={{display:"flex",alignItems:"center",gap:"8px",flex:1}}>
-                <div style={{height:"24px",width:"24px",borderRadius:"9999px",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"11px",fontWeight:700,flexShrink:0,background:step>s.n?"#27ae60":step===s.n?"var(--foreground)":"var(--muted)",color:step>=s.n?"var(--background)":"var(--muted-foreground)"}}>
-                  {step>s.n?<Check style={{width:"11px",height:"11px"}}/>:s.n}
+                <div style={{height:"28px",width:"28px",borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"12px",fontWeight:700,flexShrink:0,background:step>s.n?"#27ae60":step===s.n?"var(--foreground)":"var(--muted)",color:step>=s.n?"var(--background)":"var(--muted-foreground)"}}>
+                  {step>s.n?<Check style={{width:"12px",height:"12px"}}/>:s.n}
                 </div>
-                <span style={{fontSize:"0.78rem",fontWeight:step===s.n?700:500,color:step===s.n?"var(--foreground)":"var(--muted-foreground)"}}>{s.l}</span>
-                {i<1&&<div style={{flex:1,height:"1px",background:step>s.n?"var(--accent)":"var(--border)"}}/>}
+                <span style={{fontSize:"0.8rem",fontWeight:step===s.n?700:500,color:step===s.n?"var(--foreground)":"var(--muted-foreground)"}}>{s.l}</span>
+                {i<1&&<div style={{flex:1,height:"2px",background:step>s.n?"var(--accent)":"var(--border)",borderRadius:"1px"}}/>}
               </div>
             ))}
           </div>
         </div>}
 
-        <div style={{padding:"1.25rem 1.5rem"}}>
+        <div style={{padding:"0 2rem 2rem"}}>
           {step===1&&<>
-            <h2 style={{fontSize:"1.3rem",fontWeight:800,letterSpacing:"-0.03em",marginBottom:"4px"}}>Créez votre compte</h2>
-            <p style={{fontSize:"0.8rem",color:"var(--muted-foreground)",marginBottom:"1.25rem"}}>Inscrivez-vous en 2 minutes.</p>
+            <div style={{textAlign:"center",marginBottom:"2rem"}}>
+              <h2 style={{fontSize:"1.5rem",fontWeight:800,letterSpacing:"-0.02em",marginBottom:"6px"}}>Créer votre compte</h2>
+              <p style={{fontSize:"0.875rem",color:"var(--muted-foreground)"}}>Rejoignez-nous en quelques étapes</p>
+            </div>
             <form onSubmit={f1.handleSubmit(onS1)} style={{display:"flex",flexDirection:"column",gap:"12px"}}>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px"}}>
                 <Field label="Prénom" error={f1.formState.errors.first_name?.message}><CGInput placeholder="Prénom" icon={<User style={{width:"14px",height:"14px"}}/>} {...f1.register("first_name")}/></Field>
@@ -80,9 +82,11 @@ export default function SignupPage() {
           </>}
 
           {step===2&&<>
-            <button onClick={()=>setStep(1)} style={{display:"flex",alignItems:"center",gap:"6px",fontSize:"0.78rem",fontWeight:700,color:"var(--accent)",background:"none",border:"none",cursor:"pointer",marginBottom:"1rem"}}><ArrowLeft style={{width:"14px",height:"14px"}}/>Retour</button>
-            <h2 style={{fontSize:"1.3rem",fontWeight:800,letterSpacing:"-0.03em",marginBottom:"4px"}}>Sécurisez votre compte</h2>
-            <p style={{fontSize:"0.8rem",color:"var(--muted-foreground)",marginBottom:"1.25rem"}}>Choisissez un mot de passe fort.</p>
+            <div style={{textAlign:"center",marginBottom:"2rem"}}>
+              <button onClick={()=>setStep(1)} style={{display:"inline-flex",alignItems:"center",gap:"6px",fontSize:"0.8rem",fontWeight:700,color:"var(--accent)",background:"none",border:"none",cursor:"pointer",marginBottom:"1rem"}}><ArrowLeft style={{width:"14px",height:"14px"}}/>Retour</button>
+              <h2 style={{fontSize:"1.5rem",fontWeight:800,letterSpacing:"-0.02em",marginBottom:"6px"}}>Sécuriser votre compte</h2>
+              <p style={{fontSize:"0.875rem",color:"var(--muted-foreground)"}}>Choisissez un mot de passe robuste</p>
+            </div>
             <form onSubmit={f2.handleSubmit(onS2)} style={{display:"flex",flexDirection:"column",gap:"12px"}}>
               <Field label="Mot de passe" error={f2.formState.errors.password?.message}>
                 <CGInput type={showPw?"text":"password"} placeholder="••••••••" icon={<Lock style={{width:"14px",height:"14px"}}/>} right={<button type="button" onClick={()=>setShowPw(!showPw)} style={{padding:"4px",color:"var(--muted-foreground)",background:"none",border:"none",cursor:"pointer"}}>{showPw?<EyeOff style={{width:"14px",height:"14px"}}/>:<Eye style={{width:"14px",height:"14px"}}/>}</button>} {...f2.register("password")}/>
@@ -101,15 +105,15 @@ export default function SignupPage() {
             </form>
           </>}
 
-          {step===3&&<div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:"1.25rem",padding:"1rem 0",textAlign:"center"}}>
-            <div style={{height:"64px",width:"64px",borderRadius:"16px",display:"flex",alignItems:"center",justifyContent:"center",background:"rgba(39,174,96,0.08)",border:"2px solid rgba(39,174,96,0.22)"}}><CheckCircle2 style={{width:"28px",height:"28px",color:"#27ae60"}}/></div>
-            <div><h2 style={{fontSize:"1.3rem",fontWeight:800,letterSpacing:"-0.03em"}}>Compte créé! 🎉</h2><p style={{fontSize:"0.8rem",color:"var(--muted-foreground)",marginTop:"6px",maxWidth:"280px",margin:"6px auto 0"}}>Bienvenue sur {brand.name}.</p></div>
-            <button onClick={()=>router.push("/login")} className="btn-dark w-full" style={{height:"46px",maxWidth:"260px"}}>Se connecter</button>
+          {step===3&&<div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:"1.5rem",padding:"2rem 0",textAlign:"center"}}>
+            <div style={{height:"64px",width:"64px",borderRadius:"12px",display:"flex",alignItems:"center",justifyContent:"center",background:"rgba(39,174,96,0.10)",border:"2px solid rgba(39,174,96,0.25)"}}><CheckCircle2 style={{width:"28px",height:"28px",color:"#27ae60"}}/></div>
+            <div><h2 style={{fontSize:"1.5rem",fontWeight:800,letterSpacing:"-0.02em"}}>Compte créé avec succès! 🎉</h2><p style={{fontSize:"0.875rem",color:"var(--muted-foreground)",marginTop:"8px",maxWidth:"300px",margin:"8px auto 0"}}>Bienvenue sur {brand.name}. Vous pouvez maintenant vous connecter.</p></div>
+            <button onClick={()=>router.push("/login")} className="btn-dark w-full" style={{height:"48px",maxWidth:"280px"}}>Se connecter maintenant</button>
           </div>}
         </div>
 
-        {step<3&&<div style={{padding:"0.875rem 1.5rem",borderTop:"1px solid var(--border)",background:"var(--muted)",textAlign:"center"}}>
-          <p style={{fontSize:"0.8rem",color:"var(--muted-foreground)"}}>Déjà un compte? <Link href="/login" style={{fontWeight:700,color:"var(--accent)",textDecoration:"none"}}>Se connecter</Link></p>
+        {step<3&&<div style={{padding:"1rem 2rem",borderTop:"1px solid var(--border)",background:"rgba(0,0,0,0.02)",textAlign:"center"}}>
+          <p style={{fontSize:"0.875rem",color:"var(--muted-foreground)"}}>Déjà un compte? <Link href="/login" style={{fontWeight:700,color:"var(--accent)",textDecoration:"none"}}>Se connecter</Link></p>
         </div>}
       </div>
     </div>

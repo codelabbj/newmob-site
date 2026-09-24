@@ -134,15 +134,17 @@ export default function LoginPage() {
       </a>
 
       {/* Card */}
-      <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: "16px", overflow: "hidden", boxShadow: "0 4px 20px rgba(0,0,0,0.06)" }}>
+      <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: "12px", overflow: "hidden", boxShadow: "0 8px 25px rgba(0,0,0,0.08)" }}>
         {/* Gold top bar */}
-        <div style={{ height: "3px", background: "linear-gradient(90deg,#1a1a2e,#c9a84c,#f0d080)" }} />
+        <div style={{ height: "2px", background: "linear-gradient(90deg,#1a1a2e,#c9a84c,#f0d080)" }} />
 
-        <div style={{ padding: "1.5rem 1.5rem 1.25rem" }}>
+        <div style={{ padding: "2rem 2rem 1.75rem" }}>
           {!isForgot ? (
             <>
-              <h2 style={{ fontSize: "1.3rem", fontWeight: 800, letterSpacing: "-0.03em", marginBottom: "4px" }}>Bon retour 👋</h2>
-              <p style={{ fontSize: "0.8rem", color: "var(--muted-foreground)", marginBottom: "1.5rem" }}>Connectez-vous pour accéder à vos dépôts, retraits et coupons.</p>
+              <div style={{ textAlign: "center", marginBottom: "2rem" }}>
+                <h2 style={{ fontSize: "1.5rem", fontWeight: 800, letterSpacing: "-0.02em", marginBottom: "6px" }}>Connexion</h2>
+                <p style={{ fontSize: "0.875rem", color: "var(--muted-foreground)" }}>Accédez à votre espace de transactions</p>
+              </div>
               <form onSubmit={mainForm.handleSubmit(onLogin)} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
                 <Field label="Email ou Téléphone" error={mainForm.formState.errors.email_or_phone?.message}>
                   <CGInput type="text" placeholder="votre@email.com ou +229…" icon={<Mail style={{ width: "15px", height: "15px" }} />} focus={f1} setFocus={setF1} disabled={isLoading} {...mainForm.register("email_or_phone")} />
@@ -164,11 +166,11 @@ export default function LoginPage() {
                     Mot de passe oublié?
                   </button>
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: "10px", paddingTop: "4px" }}>
-                  <SubmitBtn loading={isLoading}>Accéder à mon espace <ArrowRight style={{ width: "15px", height: "15px" }} /></SubmitBtn>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "5px", fontSize: "0.68rem", color: "var(--muted-foreground)" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "12px", paddingTop: "4px" }}>
+                  <SubmitBtn loading={isLoading}>Se connecter <ArrowRight style={{ width: "15px", height: "15px" }} /></SubmitBtn>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "5px", fontSize: "0.75rem", color: "var(--muted-foreground)" }}>
                     <ShieldCheck style={{ width: "12px", height: "12px", color: "#27ae60" }} />
-                    <span>Connexion chiffrée SSL</span>
+                    <span>Connexion sécurisée SSL</span>
                   </div>
                 </div>
                 <GoogleButton mode="login" />
@@ -176,11 +178,13 @@ export default function LoginPage() {
             </>
           ) : forgotStep === 1 ? (
             <>
-              <button onClick={resetForgot} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.78rem", fontWeight: 700, color: "var(--accent)", background: "none", border: "none", cursor: "pointer", marginBottom: "1rem" }}>
-                <ArrowLeft style={{ width: "14px", height: "14px" }} />Retour à la connexion
-              </button>
-              <h2 style={{ fontSize: "1.3rem", fontWeight: 800, letterSpacing: "-0.03em", marginBottom: "4px" }}>Mot de passe oublié</h2>
-              <p style={{ fontSize: "0.8rem", color: "var(--muted-foreground)", marginBottom: "1.5rem" }}>Entrez votre email pour recevoir un code.</p>
+              <div style={{ textAlign: "center", marginBottom: "2rem" }}>
+                <button onClick={resetForgot} style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "0.8rem", fontWeight: 700, color: "var(--accent)", background: "none", border: "none", cursor: "pointer", marginBottom: "1rem" }}>
+                  <ArrowLeft style={{ width: "14px", height: "14px" }} />Retour à la connexion
+                </button>
+                <h2 style={{ fontSize: "1.5rem", fontWeight: 800, letterSpacing: "-0.02em", marginBottom: "6px" }}>Mot de passe oublié</h2>
+                <p style={{ fontSize: "0.875rem", color: "var(--muted-foreground)" }}>Entrez votre email pour recevoir un code</p>
+              </div>
               <form onSubmit={emailForm.handleSubmit(onForgotEmail)} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
                 <Field label="Adresse email" error={emailForm.formState.errors.email?.message}>
                   <CGInput type="email" placeholder="votre@email.com" icon={<Mail style={{ width: "15px", height: "15px" }} />} focus={f3} setFocus={setF3} disabled={forgotLoading} {...emailForm.register("email")} />
@@ -230,8 +234,8 @@ export default function LoginPage() {
         </div>
 
         {!isForgot && (
-          <div style={{ padding: "0.875rem 1.5rem", borderTop: "1px solid var(--border)", background: "var(--muted)", textAlign: "center" }}>
-            <p style={{ fontSize: "0.8rem", color: "var(--muted-foreground)" }}>
+          <div style={{ padding: "1rem 2rem", borderTop: "1px solid var(--border)", background: "rgba(0,0,0,0.02)", textAlign: "center" }}>
+            <p style={{ fontSize: "0.875rem", color: "var(--muted-foreground)" }}>
               Pas encore de compte?{" "}
               <Link href="/signup" style={{ fontWeight: 700, color: "var(--accent)", textDecoration: "none" }}>Créer un compte</Link>
             </p>
